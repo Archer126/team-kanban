@@ -51,7 +51,7 @@ jobs:
             | 产物 | 适用 |
             |---|---|
             | `team-kanban-${{ github.ref_name }}.zip` | linux-x64，自带 Node 运行时，目标机什么都不用装 |
-            | `team-kanban-${{ github.ref_name }}-noruntime.zip` | 约 300 KB，目标机需自备 Node 20+（arm64 等其他架构用这个） |
+            | `team-kanban-${{ github.ref_name }}-noruntime.zip` | 约 100 KB，目标机需自备 Node 20+（arm64 等其他架构用这个） |
 
             校验：`sha256sum -c SHA256SUMS.txt`
 

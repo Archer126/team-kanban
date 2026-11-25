@@ -6,7 +6,7 @@
 
 ```bash
 ./deploy/make-package.sh                  # → dist/team-kanban-<版本>-<日期>.zip（约 42 MB）
-NO_RUNTIME=1 ./deploy/make-package.sh     # 目标机已有 Node 20+，包降到约 70 KB
+NO_RUNTIME=1 ./deploy/make-package.sh     # 目标机已有 Node 20+，包降到约 100 KB
 WITH_DATA=1 ./deploy/make-package.sh      # 连开发机的 state.json + archive/ 一起打进去
 ```
 
@@ -48,7 +48,7 @@ team-kanban-<版本>-<日期>/
 | 产物 | 体积 | 适用 |
 |---|---|---|
 | `team-kanban-v<版本>.zip` | 约 42 MB | linux-x64，自带 Node，目标机什么都不用装 |
-| `team-kanban-v<版本>-noruntime.zip` | 约 70 KB | 目标机自备 Node 20+；arm64 等其他架构只能用这个 |
+| `team-kanban-v<版本>-noruntime.zip` | 约 100 KB | 目标机自备 Node 20+；arm64 等其他架构只能用这个 |
 
 推一个 `v*` 标签，GitHub Actions 会自动跑测试、打这两个包并创建 Release：
 

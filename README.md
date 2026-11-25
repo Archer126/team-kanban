@@ -181,7 +181,7 @@ npm run test:e2e:archive   # 归档确认框、弹窗栈
 | 产物 | 适用 |
 |---|---|
 | `team-kanban-v<版本>.zip` | linux-x64，自带 Node 运行时 |
-| `team-kanban-v<版本>-noruntime.zip` | 约 70 KB，目标机自备 Node 20+（arm64 用这个） |
+| `team-kanban-v<版本>-noruntime.zip` | 约 100 KB，目标机自备 Node 20+（arm64 用这个） |
 
 详见 [deploy/README.md](deploy/README.md)。也可以用 systemd 直接跑，模板在 `deploy/template/deploy/kanban.service`。
 
