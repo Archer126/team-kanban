@@ -1,0 +1,108 @@
+/* 设计 token - 见 docs/design-direction.md
+   颜色只在这里定义，app.css 一律引用变量。
+   浅色为默认；深色跟随系统，属于同一套色相的降亮版本，
+   不是另做一套皮肤：色相不动，只压亮度、提饱和度补偿。 */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- 面 ---- */
+  --paper: #E9EDEB;        /* 页面底（冷灰绿，不是米色） */
+  --surface: #F2F5F4;      /* 侧栏、次级面板：比纸亮一档 */
+  --card: #FCFDFC;         /* 卡片、表格、弹窗底 */
+  --card-mine: #F3F6F4;    /* 我的卡片：底色只比普通卡深一档，不带色相，避免被读成状态 */
+  --card-overdue: #FBF3F1; /* 逾期卡片：整卡微红，看板里成片时也不刺眼 */
+
+  /* ---- 墨 ---- */
+  --ink: #191F22;          /* 正文、标题 */
+  --ink-2: #414C51;        /* 元信息：对比度 8.7:1，不再发灰 */
+  --ink-3: #5F6A6F;        /* 最弱一档：占位、计数、次要标签（4.7:1） */
+  --ink-press: #0E1315;    /* 主按钮按下前的一档，不用纯黑 */
+  --line: #D3DAD7;         /* 分隔、卡片边框 */
+  --line-strong: #A9B5B2;  /* 需要被看见的边框：悬停、输入框 */
+  --red: #A93227;          /* 只用于两件事：当前周、逾期 */
+  --red-weak: #F6E6E3;
+  --red-line: #E4C6C0;     /* 警示框的边框：比底色深一档，不是色条 */
+
+  /* ---- 状态（四色同一明度带，色觉障碍下仍可区分） ---- */
+  --s-todo: #66757B;
+  --s-progress: #96610F;
+  --s-review: #514F7E;
+  --s-done: #3D6B4B;
+
+  /* ---- 层级与投影 ---- */
+  --scrim: rgba(16, 22, 24, .36);
+  --scrim-deep: rgba(16, 22, 24, .56);
+  --tint-hover: rgba(25, 31, 34, .035);
+  --shadow-pop: 0 12px 32px rgba(16, 22, 24, .16), 0 1px 2px rgba(16, 22, 24, .06);
+  --shadow-toast: 0 6px 20px rgba(16, 22, 24, .22);
+  /* 卡片悬停：只抬 1px 的位移 + 极浅投影，不做发光 */
+  --shadow-hover: 0 2px 6px rgba(16, 22, 24, .09);
+
+  /* ---- 形状：一套圆角，按角色分档 ---- */
+  --radius-card: 6px;
+  --radius: 4px;
+  --radius-badge: 3px;
+
+  /* ---- 节奏 ---- */
+  --ruler-w: 116px;
+  --gap: 20px;
+  --pad-x: 28px;
+
+  /* ---- 动效：只做状态反馈，150ms 以内 ---- */
+  --dur: 150ms;
+  --dur-slow: 200ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* ---- z 轴：只给三层，别处不许自己编数字 ---- */
+  --z-modal: 50;
+  --z-gate: 90;
+  --z-toast: 100;
+
+  /* ---- 字 ---- */
+  --font-ui: "Noto Sans SC", "Source Han Sans SC", "Noto Sans CJK SC",
+    "PingFang SC", "Microsoft YaHei", "WenQuanYi Zen Hei", system-ui, sans-serif;
+  --font-hand: "LXGW WenKai", "Noto Serif SC", "Songti SC", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, "Noto Sans Mono CJK SC",
+    "WenQuanYi Zen Hei Mono", monospace;
+
+  --fs-week: 24px;  --lh-week: 32px;
+  --fs-title: 19px; --lh-title: 27px;
+  --fs-col: 14px;   --lh-col: 20px;
+  --fs-body: 14px;  --lh-body: 21px;
+  --fs-meta: 12px;  --lh-meta: 18px;
+  --fs-micro: 11px; --lh-micro: 16px;
+}
+
+/* 深色：同一套色相压暗。墨色不用纯白，纸色不用纯黑。 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121719;
+    --surface: #171E20;
+    --card: #1A2124;
+    --card-mine: #202724;
+    --card-overdue: #2A1C1A;
+
+    --ink: #E6EBE9;
+    --ink-2: #B6C2BF;
+    --ink-3: #9AA6A3;
+    --line: #2C373A;
+    --line-strong: #45595E;
+    --red: #E4735F;
+    --red-weak: #2E1D1A;
+    --red-line: #4A2B26;
+
+    --s-todo: #9AA9AE;
+    --s-progress: #DCA748;
+    --s-review: #A9A5D8;
+    --s-done: #7CBA90;
+
+    --scrim: rgba(0, 0, 0, .52);
+    --scrim-deep: rgba(0, 0, 0, .68);
+    --tint-hover: rgba(230, 235, 233, .05);
+    --shadow-pop: 0 12px 32px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow-toast: 0 6px 20px rgba(0, 0, 0, .55);
+    --shadow-hover: 0 2px 8px rgba(0, 0, 0, .45);
+    --ink-press: #F6FAF8;
+  }
+}

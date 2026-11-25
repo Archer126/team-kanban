@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>团队工作看板</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23EDF0EE'/><circle cx='8' cy='8' r='3' fill='%23B23A2F'/></svg>">
+</head>
+<body>
+  <div id="app" class="app">
+    <aside id="ruler" class="ruler" aria-label="周尺"></aside>
+    <main id="view" class="view" aria-live="polite"></main>
+  </div>
+
+  <div id="identity" class="identity-gate" hidden>
+    <form class="identity-card" id="identity-form">
+      <h1>请选择你是谁</h1>
+      <p class="muted">身份保存在这台浏览器，用于记录每项操作由谁完成。</p>
+      <label class="field">
+        <span>成员</span>
+        <select id="identity-select" required></select>
+      </label>
+      <button type="submit" class="btn btn-primary">进入看板</button>
+    </form>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

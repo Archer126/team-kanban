@@ -1,0 +1,38 @@
+{
+  "teamName": "演示团队",
+  "timezone": "Asia/Shanghai",
+  "members": [
+    {
+      "id": "m-zhang",
+      "name": "张三"
+    },
+    {
+      "id": "m-li",
+      "name": "李四"
+    },
+    {
+      "id": "m-wang",
+      "name": "王五"
+    },
+    {
+      "id": "m-zhao",
+      "name": "赵六"
+    },
+    {
+      "id": "m-sun",
+      "name": "孙七"
+    },
+    {
+      "id": "m-zhou",
+      "name": "周八"
+    },
+    {
+      "id": "m-wu",
+      "name": "吴九"
+    },
+    {
+      "id": "m-zheng",
+      "name": "郑十"
+    }
+  ]
+}

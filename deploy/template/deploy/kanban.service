@@ -1,0 +1,49 @@
+# 团队看板 systemd 单元
+#
+# 安装：
+#   sudo cp deploy/kanban.service /etc/systemd/system/kanban.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now kanban
+#
+# 装之前把下面三处 <...> 换成实际路径：
+#   WorkingDirectory / ExecStart 的目录、Environment 里的 DATA_DIR
+#
+# 注意：用了 systemd 就别再跑 bin/kanban.sh start，否则两个进程抢同一个数据目录。
+
+[Unit]
+Description=Team Kanban
+Documentation=file:///opt/team-kanban-%v/使用说明.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# <包解压目录>，例如 /opt/team-kanban-0.1.0
+WorkingDirectory=/opt/team-kanban-0.1.0
+# 用包内自带的运行时，不依赖系统 Node
+ExecStart=/opt/team-kanban-0.1.0/runtime/node /opt/team-kanban-0.1.0/app/server/index.js
+Environment=PORT=8787
+Environment=DATA_DIR=/opt/team-kanban-0.1.0/data
+
+Restart=always
+RestartSec=2
+# 归档时要做多次原子写，给足退出时间，别在写一半时被杀
+TimeoutStopSec=30
+
+# 用普通用户运行，别用 root
+User=kanban
+Group=kanban
+
+# 加固：只需要读代码、写数据目录
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/team-kanban-0.1.0/data
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=kanban
+
+[Install]
+WantedBy=multi-user.target

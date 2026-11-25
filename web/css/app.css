@@ -1,0 +1,766 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-feature-settings: "tnum";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+
+/* 键盘焦点统一走这一套：鼠标点击不出现描边，Tab 才出现。
+   只描边，不碰 border-radius，否则卡片聚焦时形状会跳一下。 */
+:where(button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.app { display: flex; min-height: 100dvh; }
+
+/* ---------- 周尺 ---------- */
+.ruler {
+  width: var(--ruler-w);
+  flex: none;
+  border-right: 1px solid var(--line);
+  padding: 12px 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--surface);
+}
+.ruler-list {
+  flex: 1 1 0;
+  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 4px;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.ruler-list::-webkit-scrollbar { width: 6px; height: 6px; }
+.ruler-list::-webkit-scrollbar-track { background: transparent; }
+.ruler-list::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 3px;
+  border: none;
+  min-height: 32px;
+}
+.ruler-list::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+.ruler-list::-webkit-scrollbar-button { display: none; height: 0; }
+.ruler-list::-webkit-scrollbar-corner { background: transparent; }
+
+/* 周条目：整行可点，左侧刻度线是这套界面的签名元素。
+   刻度长度表示"过去 / 当前 / 正在看"，选中行反白而不是加色条。 */
+.ruler-week {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 8px 5px 12px;
+  border: none; background: none; cursor: pointer;
+  color: var(--ink-2);
+  font-size: var(--fs-meta);
+  text-align: left;
+  position: relative;
+  border-radius: var(--radius);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.ruler-week:hover { color: var(--ink); background: var(--tint-hover); }
+.ruler-week:active { transform: translateY(1px); }
+.ruler-week .tick {
+  width: 10px; height: 1px; background: var(--line-strong); flex: none;
+  transition: width var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.ruler-week.past .tick { width: 14px; }
+/* 当前周：朱点 + 加粗加长的朱色刻度。全页只有这一处用朱色标记时间。 */
+.ruler-week.current { color: var(--ink); font-weight: 500; }
+.ruler-week.current .tick { width: 22px; height: 3px; background: var(--red); border-radius: 2px; }
+.ruler-week.current::before {
+  content: "";
+  position: absolute; left: 4px; top: 50%;
+  width: 4px; height: 4px; margin-top: -2px;
+  border-radius: 50%; background: var(--red);
+}
+/* 正在看的那一周：整行浮起一层，刻度加长。
+   当前周本身就是朱色，正在看时也保持朱色，不再改成墨色。 */
+.ruler-week.viewing { color: var(--ink); font-weight: 500; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.ruler-week.viewing:not(.current) .tick { background: var(--ink); width: 22px; }
+
+.ruler-month {
+  display: flex; align-items: center; gap: 6px;
+  padding: 12px 8px 4px 12px;
+  border: none; background: none; cursor: pointer;
+  color: var(--ink-3); font-size: var(--fs-micro); font-weight: 500;
+  letter-spacing: .04em;
+  text-align: left;
+  transition: color var(--dur) var(--ease-out);
+}
+.ruler-month:hover { color: var(--ink); }
+.ruler-month.current-month { color: var(--ink-2); }
+.ruler-month .caret { width: 10px; font-size: 9px; color: var(--ink-3); }
+
+.ruler-nav {
+  margin-top: auto; padding: 10px 8px 4px 12px;
+  display: flex; flex-direction: column; gap: 1px;
+  border-top: 1px solid var(--line);
+  position: sticky; bottom: 0;
+  background: var(--surface);
+}
+.ruler-link {
+  border: none; background: none; cursor: pointer;
+  text-align: left; padding: 5px 8px;
+  color: var(--ink-2); font-size: var(--fs-meta);
+  border-radius: var(--radius);
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.ruler-link:hover { color: var(--ink); background: var(--tint-hover); }
+.ruler-link.active { color: var(--ink); font-weight: 500; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+
+/* ---------- 主区域 ---------- */
+.view { flex: 1; padding: 24px var(--pad-x) 48px; min-width: 0; }
+
+/* 页头两行：第一行是周次与操作，第二行是成员过滤。
+   9 个成员按钮跟标题挤在一行时，读者会以为它们是标题的一部分；
+   单独一行之后，"这周是什么"与"看谁"成为两件清楚的事。
+   用 grid 的显式区域排布，不依赖 DOM 顺序与 order。 */
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head actions"
+    "filters filters";
+  align-items: end;
+  gap: 12px 20px;
+  margin-bottom: 4px;
+}
+.topbar > div:first-child { grid-area: head; min-width: 0; }
+.topbar .spacer { display: none; }
+.topbar .seg { grid-area: filters; max-width: 100%; }
+.topbar .week-actions { grid-area: actions; }
+
+.week-title {
+  font-size: var(--fs-week); line-height: var(--lh-week);
+  font-weight: 500; margin: 0 0 2px;
+  letter-spacing: -.01em;
+}
+.week-sub { color: var(--ink-3); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+
+.week-actions { display: flex; align-items: center; gap: 8px; }
+
+.identity-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: none; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 5px 10px; cursor: pointer; font-size: var(--fs-meta);
+  color: var(--ink-2);
+  transition: border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+.identity-chip:hover { border-color: var(--line-strong); color: var(--ink); background: var(--card); }
+
+/* 掉队提示：整框描边 + 淡红底，不用左侧粗条 */
+.lag-banner {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--red-weak); color: var(--red);
+  border: 1px solid var(--red-line);
+  padding: 8px 12px; margin: 12px 0 0; border-radius: var(--radius);
+  font-size: var(--fs-meta);
+}
+.lag-banner button {
+  margin-left: auto; border: none; background: none; color: var(--red);
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+
+/* ---------- 看板 ---------- */
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: var(--gap);
+  align-items: stretch;          /* 四列等高：投放区要覆盖整列，不只是卡片占的那点高度 */
+  margin-top: 16px;
+}
+.column { min-width: 0; display: flex; flex-direction: column; }
+
+/* 列头：状态色小方块 + 列名 + 计数。色块是列语义的一部分，不是装饰。 */
+.col-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 2px 8px; margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.col-head h2 {
+  font-size: var(--fs-col); line-height: var(--lh-col); font-weight: 500;
+  margin: 0 0 0 2px; letter-spacing: .01em;
+}
+/* 计数与优先级徽章同一套小方块圆角，全页只有一种"小标签"形状 */
+.col-head .count {
+  margin-left: auto;
+  color: var(--ink-3); font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+  padding: 0 6px; border-radius: var(--radius-badge);
+  background: var(--tint-hover);
+  line-height: 17px;
+}
+.col-head .dot { width: 7px; height: 7px; border-radius: 2px; flex: none; }
+
+/* 列表撑满整列剩余高度，空列也有足够大的投放区 */
+.col-list {
+  display: flex; flex-direction: column; gap: 8px;
+  min-height: 40px; flex: 1 1 auto;
+  border-radius: var(--radius-card);
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+/* 卡片：状态由所在列表达，卡面不再重复一条彩色侧条。
+   整卡 1px 描边，悬停时描边加深并微抬；逾期与"我的"用整卡底色区分。 */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 10px 12px;
+  position: relative;
+  transition:
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-1px);
+  }
+}
+.card:active { transform: translateY(0); }
+/* 我的卡片：只靠整卡底色深一档 + 署名下方划线区分，不加边框也不加色条 */
+.card.mine { background: var(--card-mine); }
+/* 逾期：整卡淡红底 + 红描边。这是真实状态，不是装饰。 */
+.card.overdue { background: var(--card-overdue); border-color: var(--red-line); }
+
+/* 标题最多两行：超长标题（还有贴进来的链接、模板串）不该把卡片撑成一面墙。
+   两行之后省略，完整标题在详情弹窗里一定有。 */
+.card-title {
+  margin: 0 0 6px; font-weight: 400; line-height: var(--lh-body);
+  overflow-wrap: anywhere;       /* 超长链接/无空格串不许撑破卡片 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+/* 高优先级标题加粗。与底部 .prio-high 徽章是两个不同的东西，类名分开。 */
+.card-title .title-strong { font-weight: 700; }
+
+.card-meta { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: var(--fs-meta); }
+.card-meta .owner {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+/* 计划周期贴右：11.24-11.28。数字用 tabular 对齐，比姓名轻一档 */
+.card-meta .plan-window {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+
+/* 卡片底部：优先级在左，用时与按钮在右 */
+.card-foot {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 10px;
+  color: var(--ink-3); font-size: var(--fs-meta);
+}
+.card-foot .time { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.prio {
+  display: inline-flex; align-items: center;
+  padding: 0 6px; border-radius: var(--radius-badge);
+  border: 1px solid var(--line-strong);
+  font-size: var(--fs-micro); line-height: 16px;
+  color: var(--ink-2);
+}
+.prio-high { border-color: var(--ink); color: var(--ink); font-weight: 500; }
+.prio-normal { border-color: var(--line); }
+.prio-low { border-color: var(--line); color: var(--ink-3); }
+
+.card-flags { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; font-size: var(--fs-meta); }
+.flag-overdue { color: var(--red); font-weight: 500; }
+.flag-carry { color: var(--ink-3); }
+
+/* 拖拽：抬起卡片、给投放列铺一层底色 */
+.card[draggable="true"] { cursor: grab; }
+.card.dragging { opacity: .4; cursor: grabbing; box-shadow: none; transform: none; }
+.col-list.drop-target {
+  outline: 1px dashed var(--ink-3);
+  outline-offset: 3px;
+  background: var(--tint-hover);
+}
+
+/* ---------- 按钮与表单 ---------- */
+.btn {
+  border: 1px solid var(--line); background: var(--card);
+  padding: 6px 12px; border-radius: var(--radius); cursor: pointer;
+  color: var(--ink);
+  transition:
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+.btn:hover { border-color: var(--line-strong); background: var(--surface); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+.btn-primary {
+  background: var(--ink); color: var(--card); border-color: var(--ink);
+  font-weight: 500;
+}
+.btn-primary:hover { background: var(--ink-press); border-color: var(--ink-press); }
+.btn-ghost { background: none; border-color: transparent; color: var(--ink-2); }
+.btn-ghost:hover { background: var(--tint-hover); border-color: transparent; color: var(--ink); }
+.btn-danger { color: var(--red); border-color: var(--red-line); background: none; }
+.btn-danger:hover { background: var(--red-weak); border-color: var(--red); }
+
+/* 卡片上的操作按钮：比常规按钮更小更轻 */
+.btn.btn-sm {
+  padding: 1px 8px;
+  font-size: var(--fs-micro);
+  line-height: 16px;
+  border-radius: var(--radius-badge);
+  color: var(--ink-2);
+  background: transparent;
+  border-color: var(--line);
+}
+.btn.btn-sm:hover { color: var(--ink); border-color: var(--line-strong); background: var(--card); }
+.btn.btn-sm.btn-primary { color: var(--card); background: var(--ink); border-color: var(--ink); }
+.btn.btn-sm.btn-primary:hover { background: var(--ink-press); border-color: var(--ink-press); }
+
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+.field > span { font-size: var(--fs-meta); color: var(--ink-2); font-weight: 500; }
+/* 输入框、下拉框、日期字段统一：同样的 1px 线、内边距与行高，
+   同一行并排时底边对齐，不出现 2px 的高低差。 */
+.field input, .field select, .field textarea, .field .date-field {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 6px 9px; background: var(--card); width: 100%;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+/* 日期字段右侧给箭头留位置 */
+.field .date-field { padding-right: 26px; }
+/* 原生下拉框按内容算高，比文本框矮 2px；拉齐到同一基线 */
+.field select, .field .date-field { min-height: 35px; }
+.field input::placeholder, .field textarea::placeholder { color: var(--ink-3); }
+.field input:hover, .field select:hover, .field textarea:hover { border-color: var(--line-strong); }
+/* 输入框：点击进来就给一圈明确的描边，键盘与鼠标同一套视觉。
+   始终保留 outline，避免原生焦点环与自绘焦点环打架。 */
+.field input:focus, .field select:focus, .field textarea:focus {
+  outline: 2px solid var(--ink-2);
+  outline-offset: 1px;
+  border-color: var(--ink-2);
+}
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible {
+  outline-color: var(--ink);
+}
+.field textarea { resize: vertical; min-height: 64px; }
+.field.hand textarea {
+  font-family: var(--font-hand); font-size: 15px;
+  background: var(--surface);
+}
+.field-row { display: flex; gap: 12px; }
+.field-row > .field { flex: 1; }
+.error-text { color: var(--red); font-size: var(--fs-meta); margin-top: -8px; margin-bottom: 12px; }
+
+/* ---------- 弹窗 ---------- */
+/* 弹窗栈：每层一个 backdrop，越上面遮罩越厚。
+   入场用 150ms 淡入 + 从 0.97 抬起，不做从小到大的弹跳。 */
+.modal-backdrop {
+  position: fixed; inset: 0; background: var(--scrim);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 6vh 16px; z-index: var(--z-modal); overflow-y: auto;
+  animation: backdrop-in var(--dur) var(--ease-out);
+}
+/* 叠在已有弹窗之上的那层：更厚的遮罩，让底下的弹窗明显退后 */
+.modal-backdrop:not(.is-top) { pointer-events: none; }
+.modal-backdrop.is-top:not(:first-child) { background: var(--scrim-deep); }
+.modal {
+  background: var(--card); border-radius: var(--radius-card);
+  border: 1px solid var(--line-strong);
+  width: min(560px, 100%); padding: 20px 22px;
+  box-shadow: var(--shadow-pop);
+  animation: modal-in var(--dur-slow) var(--ease-out);
+}
+/* 承载事项清单的弹窗要宽一些，否则清单每行都被折得很碎 */
+.modal.modal-wide { width: min(920px, 100%); }
+.modal h2 {
+  margin: 0 0 4px; font-size: var(--fs-title); line-height: var(--lh-title);
+  font-weight: 500; letter-spacing: -.005em;
+}
+.modal .muted { color: var(--ink-2); font-size: var(--fs-meta); }
+.modal-actions {
+  display: flex; gap: 8px; justify-content: flex-end;
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+}
+/* 确认框正文可能有多行（如归档提示带建议时间），保留换行 */
+.confirm-message { white-space: pre-line; line-height: 1.7; margin: 6px 0 0; }
+
+@keyframes backdrop-in { from { opacity: 0; } }
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+}
+
+/* ---------- 周册 / 归档 ---------- */
+.page-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.page-head h1 {
+  font-size: var(--fs-week); line-height: var(--lh-week);
+  font-weight: 500; margin: 0; letter-spacing: -.01em;
+}
+/* 列表：行之间只用一条分隔线，不再额外描顶线 */
+.shelf { border-top: 1px solid var(--line-strong); }
+.shelf-row {
+  display: grid; grid-template-columns: minmax(220px, 1fr) auto auto;
+  gap: 20px; align-items: baseline;
+  padding: 13px 8px; border-bottom: 1px solid var(--line);
+  cursor: pointer; background: none; border-left: none; border-right: none; border-top: none;
+  width: 100%; text-align: left;
+  transition: background-color var(--dur) var(--ease-out);
+}
+.shelf-row:hover { background: var(--tint-hover); }
+.shelf-row:active { background: var(--line); }
+.shelf-row:focus-visible { outline-offset: -2px; }
+.shelf-week { font-weight: 500; }
+.shelf-sum {
+  color: var(--ink-3); font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.shelf-empty { color: var(--ink-3); padding: 24px 8px; }
+
+/* ---------- 周报 / 数据 ---------- */
+.report-grid { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 780px; }
+.report-stats {
+  display: flex; gap: 24px; color: var(--ink-3);
+  font-size: var(--fs-meta); margin-bottom: 16px;
+}
+.report-stats b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+table.data { width: 100%; border-collapse: collapse; font-size: var(--fs-body); }
+table.data th, table.data td {
+  padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left;
+}
+table.data th {
+  font-weight: 500; color: var(--ink-3); font-size: var(--fs-micro);
+  letter-spacing: .03em; border-bottom-color: var(--line-strong);
+}
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.hand-block {
+  font-family: var(--font-hand); font-size: 16px; line-height: 1.75;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; white-space: pre-wrap; min-height: 48px;
+}
+.hand-block.empty {
+  color: var(--ink-3); font-family: var(--font-ui); font-size: var(--fs-meta);
+  display: flex; align-items: center;
+}
+.section-label { font-size: var(--fs-meta); color: var(--ink-3); margin: 20px 0 8px; }
+
+/* ---------- 分段单选（成员 / 区间共用） ----------
+   底色当分隔线：按钮之间留 1px 间隙露出 .seg 的背景，折行时也自然。 */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;                 /* 成员有 9 个，窄屏要能折行 */
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--line);
+  max-width: 100%;
+}
+.seg button {
+  border: none;
+  background: var(--card);
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: var(--fs-meta);
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.seg button:hover { color: var(--ink); background: var(--surface); }
+.seg button:active { background: var(--line); }
+.seg button.active { background: var(--ink); color: var(--card); font-weight: 500; }
+.seg button.is-me:not(.active) { font-weight: 500; color: var(--ink); }
+.seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+
+/* ---------- 个人看板 ---------- */
+/* 成员段与区间段同处一行；窄屏折行后仍各自成组 */
+.summary-controls {
+  display: flex;
+  gap: 10px 16px;
+  align-items: center;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.summary-controls .spacer { flex: 1 1 12px; }
+
+/* 指标行：数字大、标签小，同一行等距排开 */
+.stat-row {
+  display: flex; gap: 40px; margin-bottom: 24px; flex-wrap: wrap;
+  padding-bottom: 20px; border-bottom: 1px solid var(--line);
+}
+.stat .n {
+  font-size: 26px; line-height: 32px; font-weight: 500;
+  font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+}
+.stat .l { font-size: var(--fs-meta); color: var(--ink-3); margin-top: 2px; }
+.stat .hint {
+  font-size: var(--fs-micro); color: var(--ink-3);
+  margin-top: 4px; max-width: 12em; line-height: 1.45;
+}
+
+/* 趋势柱：只画真实高度，柱子之间留白，不画灰色底槽 */
+.trend {
+  display: flex; align-items: flex-end; gap: 14px;
+  margin-bottom: 24px; overflow-x: auto; padding-bottom: 4px;
+}
+.trend-item { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.trend .bar {
+  width: 24px;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.trend .bar span {
+  display: block; background: var(--s-progress); width: 100%;
+  border-radius: 2px;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.trend .bar span.zero { background: var(--line-strong); }
+.trend-item:hover .bar span { opacity: .78; }
+.trend .lbl { font-size: var(--fs-micro); color: var(--ink-3); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trend .val { font-size: var(--fs-micro); color: var(--ink-2); font-variant-numeric: tabular-nums; min-height: 14px; }
+
+/* ---------- 事项清单弹窗 ---------- */
+.digest-head { margin-bottom: 8px; }
+.digest-head .section-label { margin: 0; }
+.digest-text {
+  width: 100%;
+  min-height: 320px;
+  max-height: 52vh;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre;               /* 清单靠等宽字符对齐，不能折行 */
+  overflow: auto;
+  tab-size: 2;
+}
+.digest-text:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.digest-hint { margin: 8px 0 0; line-height: 1.6; }
+/* 归档弹窗：清单占主体，头部一句摘要 */
+.archive-summary { margin: 0 0 12px; }
+/* 归档弹窗里的清单更矮一些，给下面的按钮留位置，一屏内能完成整个归档 */
+.archive-dialog .digest-text { min-height: 260px; max-height: 44vh; }
+
+/* ---------- 杂项 ---------- */
+.muted { color: var(--ink-2); }
+.mini { font-size: var(--fs-meta); }
+.deleted-row { opacity: .55; }
+.section-head { display: flex; align-items: baseline; gap: 12px; }
+.section-head .section-label { margin-right: auto; }
+.link-btn {
+  border: none; background: none; padding: 0; cursor: pointer;
+  font-size: var(--fs-meta); color: var(--ink-2);
+  text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+  transition: color var(--dur) var(--ease-out), text-decoration-color var(--dur) var(--ease-out);
+}
+.link-btn:hover { color: var(--ink); text-decoration-color: currentColor; }
+.empty-state { color: var(--ink-3); padding: 48px 0; text-align: center; }
+
+/* 提示放上方：不遮挡看板底部的卡片操作区。
+   top 由 ui.js 按页头位置算出（固定 20px 会压住顶栏按钮）。
+   pointer-events: none：提示飘在页面上，不能挡住底下的点击。 */
+.toast {
+  position: fixed; left: 50%; top: 20px; transform: translateX(-50%);
+  background: var(--ink); color: var(--card); padding: 9px 16px;
+  border-radius: var(--radius); font-size: var(--fs-meta);
+  z-index: var(--z-toast);
+  box-shadow: var(--shadow-toast);
+  pointer-events: none;
+  animation: toast-in var(--dur) var(--ease-out);
+}
+.toast.err { background: var(--red); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+}
+
+.identity-gate {
+  position: fixed; inset: 0; background: var(--paper);
+  display: flex; align-items: center; justify-content: center; z-index: var(--z-gate);
+}
+.identity-gate[hidden] { display: none; }
+.identity-card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 28px 30px; width: min(380px, 90vw);
+  box-shadow: var(--shadow-pop);
+}
+.identity-card h1 {
+  font-size: var(--fs-title); line-height: var(--lh-title);
+  font-weight: 500; margin: 0 0 4px;
+}
+.identity-card .btn { width: 100%; margin-top: 6px; }
+
+/* 只读卡片（归档） */
+.card.readonly { cursor: pointer; }
+
+/* 可点击的表格行 */
+.clickable-row { cursor: pointer; transition: background-color var(--dur) var(--ease-out); }
+.clickable-row:hover td { background: var(--tint-hover); }
+.clickable-row:focus-visible { outline-offset: -2px; border-radius: 0; }
+
+/* 只读详情弹窗 */
+.detail-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+.badge {
+  font-size: var(--fs-micro); padding: 1px 7px;
+  border-radius: var(--radius-badge);
+  border: 1px solid var(--line); color: var(--ink-2);
+  line-height: 17px;
+}
+.badge-todo { border-color: var(--s-todo); color: var(--s-todo); }
+.badge-in_progress { border-color: var(--s-progress); color: var(--s-progress); }
+.badge-in_review { border-color: var(--s-review); color: var(--s-review); }
+.badge-done { border-color: var(--s-done); color: var(--s-done); }
+.badge-high { border-color: var(--ink); color: var(--ink); font-weight: 500; }
+.badge-overdue { border-color: var(--red); color: var(--red); }
+.badge-carry { border-color: var(--line-strong); }
+.detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 20px; }
+.detail-row { min-width: 0; }
+.detail-label { font-size: var(--fs-micro); color: var(--ink-3); margin-bottom: 1px; }
+.detail-value { font-variant-numeric: tabular-nums; }
+.detail-text { white-space: pre-wrap; }
+.detail-note { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* 详情面板 */
+.detail-head { display: flex; align-items: baseline; gap: 10px; }
+.detail-head h2 { flex: 1; }
+.detail-section { margin-top: 18px; }
+.detail-section > .label { font-size: var(--fs-micro); color: var(--ink-3); margin-bottom: 5px; }
+.time-grid { display: flex; gap: 20px; }
+.time-cell .label { font-size: var(--fs-micro); color: var(--ink-3); }
+.time-cell .value { font-variant-numeric: tabular-nums; }
+.time-list { list-style: none; padding: 0; margin: 6px 0; }
+.time-list li {
+  display: flex; gap: 10px; align-items: baseline;
+  padding: 5px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-meta);
+}
+.time-list .who { color: var(--ink-3); }
+.time-list .mins { margin-left: auto; font-variant-numeric: tabular-nums; }
+.time-list button { border: none; background: none; color: var(--ink-3); cursor: pointer; }
+.log-list { list-style: none; padding: 0; margin: 4px 0; font-size: var(--fs-meta); color: var(--ink-3); }
+.log-list li { padding: 2px 0; }
+
+/* 窄屏：不做手机适配，只在窗口变窄时让看板可横向滚动 */
+@media (max-width: 1024px) {
+  .board { grid-template-columns: repeat(4, minmax(240px, 1fr)); overflow-x: auto; padding-bottom: 12px; }
+  .view { padding: 18px 18px 40px; }
+  .stat-row { gap: 28px; }
+}
+
+/* 动效兜底：系统要求减少动态时，一切过渡与动画归零，
+   但保留颜色/不透明度的即时变化（信息仍在）。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .card:hover, .btn:active, .ruler-week:active { transform: none !important; }
+}
+
+/* ---------- 日期字段 ----------
+   原生 <input type=date> 的显示格式由浏览器 UI 语言决定（英文环境固定 mm/dd/yyyy），
+   CSS 与 lang 都改不了。所以原生控件透明地铺满整块，文字由我们按 2026.11.23 渲染。
+   这样弹窗表单与个人看板的日期框是同一套外观、同一种写法。 */
+.date-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 124px;
+  /* 不给固定高度：沿用输入框的 padding + line-height，自然与其它控件同高 */
+  padding: 5px 26px 5px 10px;
+  line-height: var(--lh-meta);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+/* 窄屏下成员与区间同处一行会挤，日期框先允许收窄 */
+@media (max-width: 1024px) {
+  .summary-controls .date-field { min-width: 0; }
+}
+.date-field:hover { border-color: var(--line-strong); }
+.date-field:focus-within {
+  outline: 2px solid var(--ink-2);
+  outline-offset: 1px;
+  border-color: var(--ink-2);
+}
+.date-field-text {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.date-field-text.is-placeholder { color: var(--ink-3); }
+.date-field-caret {
+  position: absolute; right: 10px;
+  font-size: 9px; color: var(--ink-3);
+  pointer-events: none;
+}
+/* 原生控件铺满整块但不可见：保留点击唤起日历、键盘输入与读屏语义 */
+.date-field-native {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  margin: 0; padding: 0; border: 0;
+  opacity: 0;
+  cursor: pointer;
+  color-scheme: light dark;
+}
+.date-field-native::-webkit-calendar-picker-indicator { cursor: pointer; }
+
+/* 表单里的日期字段由上面 .field 那条统一规则管尺寸，这里不再单独定高 */
+/* 个人看板：两个日期之间一个"至"，与下方区间说明的写法一致 */
+.range-sep {
+  color: var(--ink-3); font-size: var(--fs-meta);
+  align-self: center; flex: none;
+}
+/* 自定义区间行：两个日期框 + 至 + 应用，作为一组，窄屏整体折行 */
+.summary-controls .date-field { flex: none; }

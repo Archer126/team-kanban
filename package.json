@@ -1,0 +1,27 @@
+{
+  "name": "team-kanban",
+  "version": "0.1.0",
+  "description": "给 8-10 人小队用的周看板：看板流转、每周归档成只读快照、个人工作汇总。零依赖，单 Node 进程 + JSON 文件。",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "kanban",
+    "team-board",
+    "weekly",
+    "zero-dependency",
+    "local-first"
+  ],
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test \"server/test/*.test.js\"",
+    "test:e2e": "node scripts/e2e-drag.mjs",
+    "test:e2e:digest": "xvfb-run -a node scripts/e2e-digest.mjs",
+    "test:e2e:archive": "xvfb-run -a node scripts/e2e-archive.mjs",
+    "seed": "node scripts/seed.mjs",
+    "seed:load": "node scripts/gen-load-test.mjs",
+    "package": "bash deploy/make-package.sh"
+  }
+}
