@@ -37,5 +37,5 @@
 - 静态资源缓存 3600 秒且文件名不含内容哈希，升级后可能需要强制刷新。
 - 备份不会自动发生，需自行配置定时任务。
 
-[未发布]: https://github.com/OWNER/team-kanban/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/OWNER/team-kanban/releases/tag/v0.1.0
+[未发布]: https://github.com/Archer126/team-kanban/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Archer126/team-kanban/releases/tag/v0.1.0

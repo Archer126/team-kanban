@@ -25,7 +25,7 @@
 需要 Node 20 或更高版本，不需要 `npm install`。
 
 ```bash
-git clone <this-repo> && cd team-kanban
+git clone https://github.com/Archer126/team-kanban.git && cd team-kanban
 npm start                    # → http://localhost:8787
 ```
 

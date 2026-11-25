@@ -4,6 +4,14 @@
   "description": "给 8-10 人小队用的周看板：看板流转、每周归档成只读快照、个人工作汇总。零依赖，单 Node 进程 + JSON 文件。",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Archer126/team-kanban.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Archer126/team-kanban/issues"
+  },
+  "homepage": "https://github.com/Archer126/team-kanban#readme",
   "engines": {
     "node": ">=20"
   },
