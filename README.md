@@ -176,6 +176,13 @@ npm run test:e2e:archive   # 归档确认框、弹窗栈
 ./deploy/make-package.sh          # → dist/team-kanban-<版本>-<日期>.zip
 ```
 
+也可以直接从 Release 下载现成的包，不用自己打：
+
+| 产物 | 适用 |
+|---|---|
+| `team-kanban-v<版本>.zip` | linux-x64，自带 Node 运行时 |
+| `team-kanban-v<版本>-noruntime.zip` | 约 70 KB，目标机自备 Node 20+（arm64 用这个） |
+
 详见 [deploy/README.md](deploy/README.md)。也可以用 systemd 直接跑，模板在 `deploy/template/deploy/kanban.service`。
 
 **不建议**把 WSL 实例当正式部署目标（休眠即停、IP 会变）。
@@ -186,6 +193,7 @@ npm run test:e2e:archive   # 归档确认框、弹窗栈
 - [docs/data-model.md](docs/data-model.md)：数据形状与约束
 - [docs/design-direction.md](docs/design-direction.md)：视觉方向与设计 token
 - [docs/adr/](docs/adr/)：架构决策记录（单进程、归档不可变、局部写 + 乐观锁）
+- [CHANGELOG.md](CHANGELOG.md)：版本变更记录
 
 ## 许可
 

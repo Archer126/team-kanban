@@ -5,8 +5,9 @@
 #   deploy/make-package.sh /tmp/out       # 指定输出目录
 #   NO_RUNTIME=1 deploy/make-package.sh   # 不带 Node 运行时（目标机已装 Node 20+）
 #   WITH_DATA=1 deploy/make-package.sh    # 连开发机的 state.json + archive/ 一起打进去
+#   PKG_NAME=team-kanban-v0.1.0 deploy/make-package.sh   # 指定产物名（发布用）
 #
-# 默认不带开发数据：data/ 里只有一份占位 team.json（张三、李四、路人甲），
+# 默认不带开发数据：data/ 里只有一份占位 team.json（8 位虚构成员），
 # state.json 与 archive/ 都不放，首次启动自动建当前周的空看板。
 #
 # 包里含：app/（代码）、web 静态资源、runtime/node（可选）、data/、启停脚本、说明。
@@ -20,7 +21,8 @@ WITH_DATA="${WITH_DATA:-0}"
 
 VERSION="$(node -p "require('$ROOT/package.json').version" 2>/dev/null || echo '0.0.0')"
 STAMP="$(date +%Y%m%d)"
-NAME="team-kanban-${VERSION}-${STAMP}"
+# PKG_NAME 可由外部指定：发布时用它让产物名与 Release 标签对齐（不带日期）。
+NAME="${PKG_NAME:-team-kanban-${VERSION}-${STAMP}}"
 STAGE="$(mktemp -d)"
 PKG="$STAGE/$NAME"
 
@@ -47,7 +49,7 @@ if [ "$WITH_DATA" = "1" ]; then
   echo "  数据：开发数据（team.json + state.json + archive/）"
 else
   cp -a "$ROOT/deploy/template/data/team.json" "$PKG/data/"
-  echo "  数据：占位 team.json（张三/李四/路人甲），首次启动建空看板"
+  echo "  数据：占位 team.json（8 位虚构成员），首次启动建空看板"
 fi
 mkdir -p "$PKG/data/archive" "$PKG/data/backups"
 
@@ -57,6 +59,21 @@ cp -a "$ROOT/deploy/template/etc/kanban.conf" "$PKG/etc/"
 cp -a "$ROOT/deploy/template/deploy/kanban.service" "$PKG/deploy/"
 cp -a "$ROOT/deploy/template/使用说明.md" "$PKG/"
 chmod +x "$PKG/bin/kanban.sh"
+echo "  脚本：bin/ etc/ deploy/ 使用说明.md"
+
+# ---- 许可证 ----
+# 再分发 Node 运行时必须随包附上 Node 的许可证，本项目的 MIT 许可也一起放进去。
+cp -a "$ROOT/LICENSE" "$PKG/LICENSE"
+NODE_LICENSE=""
+for cand in /usr/local/nvm/versions/node/*/LICENSE "$(dirname "$(readlink -f "$(command -v node 2>/dev/null || echo /nonexistent)")")/../LICENSE"; do
+  [ -f "$cand" ] && NODE_LICENSE="$cand" && break
+done
+if [ -n "$NODE_LICENSE" ]; then
+  cp -a "$NODE_LICENSE" "$PKG/LICENSE-NODE.txt"
+  echo "  许可证：本项目 MIT + Node 运行时许可证"
+else
+  echo "  许可证：本项目 MIT（未找到 Node 许可证文件，请手动补 LICENSE-NODE.txt）" >&2
+fi
 
 # ---- Node 运行时 ----
 if [ "$NO_RUNTIME" = "1" ]; then

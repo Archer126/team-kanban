@@ -2,11 +2,11 @@
 
 生成一个可直接在内网服务器上运行的 zip：代码、Node 运行时、占位数据、启停脚本全在里面。
 
-## 打包
+## 打日常包
 
 ```bash
-./deploy/make-package.sh                  # → dist/team-kanban-<版本>-<日期>.zip（约 43 MB）
-NO_RUNTIME=1 ./deploy/make-package.sh     # 目标机已有 Node 20+，包降到约 300 KB
+./deploy/make-package.sh                  # → dist/team-kanban-<版本>-<日期>.zip（约 42 MB）
+NO_RUNTIME=1 ./deploy/make-package.sh     # 目标机已有 Node 20+，包降到约 70 KB
 WITH_DATA=1 ./deploy/make-package.sh      # 连开发机的 state.json + archive/ 一起打进去
 ```
 
@@ -26,6 +26,8 @@ team-kanban-<版本>-<日期>/
 ├── deploy/kanban.service  systemd 单元模板（可选开机自启）
 ├── logs/  run/
 ├── VERSION.md
+├── LICENSE                本项目 MIT 许可
+├── LICENSE-NODE.txt       Node 运行时许可（再分发要求）
 └── 使用说明.md            给运维看的上手文档
 ```
 
@@ -33,16 +35,38 @@ team-kanban-<版本>-<日期>/
 包里唯一可能算"依赖"的就是 `runtime/node`，带上它之后目标机连 Node 都不用装
 （已实测：`PATH` 里完全没有 node 时仍能启动）。
 
+## 打发布包
+
+发布到 GitHub Release 用 `make-release.sh`，它会一次打两个包并附校验和：
+
+```bash
+./deploy/make-release.sh                  # → dist/team-kanban-v0.1.0.zip
+                                          #   dist/team-kanban-v0.1.0-noruntime.zip
+                                          #   dist/SHA256SUMS.txt
+```
+
+| 产物 | 体积 | 适用 |
+|---|---|---|
+| `team-kanban-v<版本>.zip` | 约 42 MB | linux-x64，自带 Node，目标机什么都不用装 |
+| `team-kanban-v<版本>-noruntime.zip` | 约 70 KB | 目标机自备 Node 20+；arm64 等其他架构只能用这个 |
+
+推一个 `v*` 标签，GitHub Actions 会自动跑测试、打这两个包并创建 Release：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 ## 已验证
 
 在干净目录里解开产物，逐项跑过：
 
 | 场景 | 结果 |
 |---|---|
-| 包内运行时 + 占位数据（默认包） | 启动、`/`、`/css/app.css`、`/api/bootstrap` 全部 200，0 张卡 3 名成员 |
+| 包内运行时 + 占位数据（默认包） | 启动、`/`、`/css/app.css`、`/api/bootstrap` 全部 200，空看板 8 名成员 |
 | `PATH` 无 node，只用 `runtime/node` | 正常启动并服务 |
+| `NO_RUNTIME=1` 瘦包 + 系统 Node | 启动、自检、接口全部正常 |
 | `WITH_DATA=1` 迁移包 | 32 张卡、77 份归档随包带过去 |
-| 写入后 `restart` | 新建的卡片在重启后仍在（落盘正常） |
 | `check` / `status` / `stop` | 端口占用、数据目录权限、成员名单都能查出来；停止后 `status` 返回码 3 |
 | zip 里的执行位 | 解压后 `bin/kanban.sh` 仍是 755 |
 

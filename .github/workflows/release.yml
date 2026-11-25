@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: 测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 单元测试
+        run: npm test
+
+  release:
+    name: 打包并发布
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 包内运行时要跑在目标机上，构建机是什么架构就带什么，这里固定 linux-x64
+      - name: 打包
+        run: ./deploy/make-release.sh
+
+      - name: 创建 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          body: |
+            ## 部署
+
+            解压后 `bin/kanban.sh check && bin/kanban.sh start`，详见包内《使用说明.md》。
+
+            | 产物 | 适用 |
+            |---|---|
+            | `team-kanban-${{ github.ref_name }}.zip` | linux-x64，自带 Node 运行时，目标机什么都不用装 |
+            | `team-kanban-${{ github.ref_name }}-noruntime.zip` | 约 300 KB，目标机需自备 Node 20+（arm64 等其他架构用这个） |
+
+            校验：`sha256sum -c SHA256SUMS.txt`
+
+            包内不含任何真实成员数据，只有 8 位虚构成员的占位名单。
