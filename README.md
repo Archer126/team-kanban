@@ -194,6 +194,7 @@ npm run test:e2e:archive   # 归档确认框、弹窗栈
 - [docs/design-direction.md](docs/design-direction.md)：视觉方向与设计 token
 - [docs/adr/](docs/adr/)：架构决策记录（单进程、归档不可变、局部写 + 乐观锁）
 - [CHANGELOG.md](CHANGELOG.md)：版本变更记录
+- [docs/upgrade.md](docs/upgrade.md)：增量更新与回滚
 
 ## 许可
 

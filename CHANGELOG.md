@@ -5,6 +5,15 @@
 
 ## [未发布]
 
+## [0.1.1] - 2026-12-03
+
+### 修复
+
+- 编辑卡片时修改优先级现在会真正保存。此前 `updateCard()` 校验了 `priority` 却漏了写回，
+  保存后界面提示成功但值不变。新增回归测试覆盖 `low → high → normal` 的修改与落盘。
+
+数据结构无变化，从 0.1.0 升级只需替换 `app/`，详见 [docs/upgrade.md](docs/upgrade.md)。
+
 ## [0.1.0] - 2026-11-25
 
 首个版本。
@@ -37,5 +46,6 @@
 - 静态资源缓存 3600 秒且文件名不含内容哈希，升级后可能需要强制刷新。
 - 备份不会自动发生，需自行配置定时任务。
 
-[未发布]: https://github.com/Archer126/team-kanban/compare/v0.1.0...HEAD
+[未发布]: https://github.com/Archer126/team-kanban/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Archer126/team-kanban/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Archer126/team-kanban/releases/tag/v0.1.0
