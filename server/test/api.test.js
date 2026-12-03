@@ -38,6 +38,21 @@ test('创建卡片校验完成标准', async () => {
   assert.equal(card.startedAt, null);
 });
 
+test('编辑卡片可以修改优先级', async () => {
+  const { api, store } = await setup();
+  const { card } = await api.createCard({ ...base, priority: 'low' }, 'm-a');
+  assert.equal(card.priority, 'low');
+
+  const high = await api.updateCard(card.id, { priority: 'high' }, 'm-a');
+  assert.equal(high.card.priority, 'high');
+  // 返回值还不够，必须确认真的落盘了
+  assert.equal(store.snapshot().cards[0].priority, 'high');
+
+  const normal = await api.updateCard(card.id, { priority: 'normal' }, 'm-a');
+  assert.equal(normal.card.priority, 'normal');
+  assert.equal(store.snapshot().cards[0].priority, 'normal');
+});
+
 test('卡片不再有标签、阻塞、用时流水字段', async () => {
   const { api } = await setup();
   const { card } = await api.createCard({ ...base, tags: ['x'], blocked: true }, 'm-a');

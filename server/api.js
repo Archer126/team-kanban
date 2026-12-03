@@ -94,7 +94,7 @@ export function createApi(store) {
         throw new DomainError('bad_priority', '未知优先级。');
       }
 
-      for (const key of ['title', 'description', 'acceptanceCriteria', 'plannedStart', 'plannedEnd', 'order']) {
+      for (const key of ['title', 'description', 'acceptanceCriteria', 'priority', 'plannedStart', 'plannedEnd', 'order']) {
         if (patch[key] !== undefined) card[key] = key === 'title' ? String(patch[key]).trim() : patch[key];
       }
       if (patch.owner !== undefined) {
